@@ -81,6 +81,11 @@ npm does not accept a version twice. When the publish step itself succeeded, rel
 | npm            | weekly   | minor and patch versions in one pull request; each major version alone |
 | GitHub Actions | monthly  | one pull request for each action                                       |
 
+Dependabot proposes no new major version of two packages:
+
+- `n8n-workflow` has the types of the n8n release that the node supports. Raise it together with the tested n8n version in the README.
+- `typescript`: the lint of `@n8n/node-cli` runs on typescript-eslint, which supports TypeScript below 6.1.
+
 Each update is a normal pull request, and CI runs on it. Before you merge, read the release notes of the update. For a new major version of `n8n-workflow` or `@n8n/node-cli`, also test the nodes in n8n (`npm run dev`).
 
 ## Pinned versions
