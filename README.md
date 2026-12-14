@@ -104,6 +104,15 @@ The trigger checks the signature of each event ([Standard Webhooks](https://www.
 - Haben sends nothing while the webhook is paused, the API access is off, or the token is expired or revoked.
 - After Haben moves to another address, change the Haben URL in the credential and publish the workflow again. The trigger then replaces the webhook, because Haben sends nothing to a webhook created under the old address.
 
+### Example: Twenty CRM
+
+[`examples/twenty-crm.json`](examples/twenty-crm.json) connects [Twenty](https://twenty.com/) and Haben. Import it in n8n with **Import from File**.
+
+- A deal in Twenty moves to _Customer_: the workflow finds or creates the company as a contact in Haben and creates an invoice draft. External source `twenty` and the deal ID keep it to one draft per deal.
+- Haben books the payment of such an invoice: the workflow adds a note to the deal in Twenty.
+
+The note _About_ in the workflow lists the credentials, the scopes of the token and the webhook to add in Twenty. Twenty and Haben must reach n8n, and n8n must reach both.
+
 ## Development
 
 Needs Node.js 24.

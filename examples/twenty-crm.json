@@ -1,0 +1,394 @@
+{
+	"name": "Twenty CRM ↔ Haben: invoice drafts for won deals, payment notes back",
+	"nodes": [
+		{
+			"id": "948b8b43-568a-5ae4-a449-06ff1940e521",
+			"name": "Twenty: deal updated",
+			"type": "n8n-nodes-base.webhook",
+			"typeVersion": 2,
+			"position": [0, 0],
+			"parameters": {
+				"httpMethod": "POST",
+				"path": "twenty-deal",
+				"options": {}
+			},
+			"webhookId": "070e0ce4-4a55-56e6-a117-4716bca518f4"
+		},
+		{
+			"id": "515b996d-6780-514d-8a57-53603af7b76f",
+			"name": "Deal won?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [220, 0],
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "loose",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "c7105c5c-9301-481e-b442-d8a0018385cc",
+							"leftValue": "={{ $json.body.record.stage }}",
+							"rightValue": "CUSTOMER",
+							"operator": {
+								"type": "string",
+								"operation": "equals"
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			}
+		},
+		{
+			"id": "1f57e30d-77e0-5d27-b67d-59d1c3ed659c",
+			"name": "Twenty: get company",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [440, 0],
+			"parameters": {
+				"method": "GET",
+				"url": "=https://twenty.example.com/rest/companies/{{ $json.body.record.companyId }}",
+				"authentication": "genericCredentialType",
+				"genericAuthType": "httpHeaderAuth",
+				"options": {}
+			},
+			"credentials": {
+				"httpHeaderAuth": {
+					"id": "",
+					"name": "Twenty API"
+				}
+			}
+		},
+		{
+			"id": "db7fd947-edbf-5b7c-9a4f-eeb7702dc095",
+			"name": "Haben: find contact",
+			"type": "n8n-nodes-haben.haben",
+			"typeVersion": 1,
+			"position": [660, 0],
+			"parameters": {
+				"resource": "contact",
+				"operation": "getAll",
+				"limit": 1,
+				"filters": {
+					"q": "={{ $json.data.company.name }}"
+				}
+			},
+			"credentials": {
+				"habenApi": {
+					"id": "",
+					"name": "Haben API"
+				}
+			},
+			"alwaysOutputData": true
+		},
+		{
+			"id": "b6ef55c7-d942-5b0d-8f2f-1d37ed919b54",
+			"name": "Contact exists?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [880, 0],
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "loose",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "89ff44f9-1e9f-43b7-8267-a714c4219235",
+							"leftValue": "={{ $json.id }}",
+							"rightValue": "",
+							"operator": {
+								"type": "string",
+								"operation": "exists",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			}
+		},
+		{
+			"id": "c470038e-e318-5501-836d-0c947cd9a126",
+			"name": "Haben: create contact",
+			"type": "n8n-nodes-haben.haben",
+			"typeVersion": 1,
+			"position": [1100, 120],
+			"parameters": {
+				"resource": "contact",
+				"operation": "create",
+				"name": "={{ $('Twenty: get company').item.json.data.company.name }}",
+				"additionalFields": {
+					"strasse": "={{ $('Twenty: get company').item.json.data.company.address.addressStreet1 }}",
+					"plz": "={{ $('Twenty: get company').item.json.data.company.address.addressPostcode }}",
+					"ort": "={{ $('Twenty: get company').item.json.data.company.address.addressCity }}"
+				}
+			},
+			"credentials": {
+				"habenApi": {
+					"id": "",
+					"name": "Haben API"
+				}
+			}
+		},
+		{
+			"id": "acd3905a-3bad-531b-9a39-78fd5ac3534c",
+			"name": "Haben: create invoice draft",
+			"type": "n8n-nodes-haben.haben",
+			"typeVersion": 1,
+			"position": [1320, 0],
+			"parameters": {
+				"resource": "invoice",
+				"operation": "create",
+				"contactId": "={{ $json.id }}",
+				"lines": {
+					"line": [
+						{
+							"description": "={{ $('Twenty: deal updated').item.json.body.record.name }}",
+							"quantity": 1000,
+							"unit": "Psch.",
+							"unitPrice": "={{ Math.round($('Twenty: deal updated').item.json.body.record.amount.amountMicros / 10000) }}",
+							"taxRate": "1900"
+						}
+					]
+				},
+				"additionalFields": {
+					"externalSource": "twenty",
+					"externalId": "={{ $('Twenty: deal updated').item.json.body.record.id }}"
+				}
+			},
+			"credentials": {
+				"habenApi": {
+					"id": "",
+					"name": "Haben API"
+				}
+			}
+		},
+		{
+			"id": "493a4a3d-a3e5-56f2-a22c-c284cb966696",
+			"name": "Haben: invoice paid",
+			"type": "n8n-nodes-haben.habenTrigger",
+			"typeVersion": 1,
+			"position": [0, 400],
+			"parameters": {
+				"events": ["rechnung.bezahlt"],
+				"includeObject": true
+			},
+			"credentials": {
+				"habenApi": {
+					"id": "",
+					"name": "Haben API"
+				}
+			},
+			"webhookId": "de68457d-7ed8-5755-9934-9847d30167cd"
+		},
+		{
+			"id": "e09ffee8-4871-5e58-97dd-cee85d495caf",
+			"name": "From Twenty?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [220, 400],
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "loose",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "58cab956-5648-4bf1-b701-4ef6776fcf5d",
+							"leftValue": "={{ $json.object.externalSource }}",
+							"rightValue": "twenty",
+							"operator": {
+								"type": "string",
+								"operation": "equals"
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			}
+		},
+		{
+			"id": "bd6afd01-02f8-5487-a11a-b6c20d50ac94",
+			"name": "Twenty: create note",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [440, 400],
+			"parameters": {
+				"method": "POST",
+				"url": "=https://twenty.example.com/rest/notes",
+				"authentication": "genericCredentialType",
+				"genericAuthType": "httpHeaderAuth",
+				"options": {},
+				"sendBody": true,
+				"specifyBody": "json",
+				"jsonBody": "={{ JSON.stringify({ title: \"Invoice \" + $json.object.number + \" paid\", bodyV2: { markdown: \"Haben booked the payment of invoice \" + $json.object.number + \" on \" + $json.timestamp.slice(0, 10) + \": \" + ($json.object.gross / 100).toFixed(2) + \" \" + $json.object.currency + \".\" } }) }}"
+			},
+			"credentials": {
+				"httpHeaderAuth": {
+					"id": "",
+					"name": "Twenty API"
+				}
+			}
+		},
+		{
+			"id": "958e174c-682e-5332-9816-22da1a69b7ed",
+			"name": "Twenty: link note to deal",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [660, 400],
+			"parameters": {
+				"method": "POST",
+				"url": "=https://twenty.example.com/rest/noteTargets",
+				"authentication": "genericCredentialType",
+				"genericAuthType": "httpHeaderAuth",
+				"options": {},
+				"sendBody": true,
+				"specifyBody": "json",
+				"jsonBody": "={{ JSON.stringify({ noteId: $json.data.createNote.id, targetOpportunityId: $('From Twenty?').item.json.object.externalId }) }}"
+			},
+			"credentials": {
+				"httpHeaderAuth": {
+					"id": "",
+					"name": "Twenty API"
+				}
+			}
+		},
+		{
+			"id": "0d399214-7980-5765-94dc-5a1ef6d64344",
+			"name": "About",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-40, -300],
+			"parameters": {
+				"width": 760,
+				"height": 240,
+				"content": "## Twenty CRM ↔ Haben\n**Top:** a deal in Twenty moves to *Customer* → find or create the company as contact in Haben → create an invoice draft. External source `twenty` plus the deal ID make a second call return the same draft.\n\n**Bottom:** Haben books the payment of such an invoice → note on the deal in Twenty.\n\nSetup: credentials *Haben API* (scopes `kontakte:lesen`, `kontakte:schreiben`, `rechnungen:lesen`, `rechnungen:entwuerfe`, `webhooks:verwalten`) and *Twenty API* (Header Auth, `Authorization: Bearer <key>`). Replace `https://twenty.example.com` in the HTTP nodes. In Twenty › Settings › Developers › Webhooks, add the production URL of *Twenty: deal updated* for `opportunity.updated`. Amounts: Twenty micros ÷ 10,000 = cents; the line uses 19 % VAT."
+			}
+		}
+	],
+	"connections": {
+		"Twenty: deal updated": {
+			"main": [
+				[
+					{
+						"node": "Deal won?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Deal won?": {
+			"main": [
+				[
+					{
+						"node": "Twenty: get company",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Twenty: get company": {
+			"main": [
+				[
+					{
+						"node": "Haben: find contact",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Haben: find contact": {
+			"main": [
+				[
+					{
+						"node": "Contact exists?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Contact exists?": {
+			"main": [
+				[
+					{
+						"node": "Haben: create invoice draft",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Haben: create contact",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Haben: create contact": {
+			"main": [
+				[
+					{
+						"node": "Haben: create invoice draft",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Haben: invoice paid": {
+			"main": [
+				[
+					{
+						"node": "From Twenty?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"From Twenty?": {
+			"main": [
+				[
+					{
+						"node": "Twenty: create note",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Twenty: create note": {
+			"main": [
+				[
+					{
+						"node": "Twenty: link note to deal",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	}
+}
