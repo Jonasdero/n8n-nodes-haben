@@ -18,8 +18,8 @@ function context({ staticData = {}, answers = {}, params = {}, request } = {}) {
 		logger: { warn: () => undefined },
 		getCredentials: async () => ({ url: 'https://haben.example.com', token: 't' }),
 		getWorkflowStaticData: () => staticData,
-		getNodeParameter: (name) =>
-			({ events: ['kontakt.angelegt'], includeObject: true, ...params })[name],
+		getNodeParameter: (name, fallback) =>
+			({ events: ['kontakt.angelegt'], ...params })[name] ?? fallback,
 		getNodeWebhookUrl: () => URL_N8N,
 		getWorkflow: () => ({ name: 'Test' }),
 		getRequestObject: () => request,
@@ -84,6 +84,21 @@ test('webhook: the output carries the delivery ID for duplicates', async () => {
 	const { workflowData } = await new HabenTrigger().webhook.call(ctx);
 	assert.equal(workflowData[0][0].json.eventId, 'msg_42');
 	assert.deepEqual(workflowData[0][0].json.object, { id: OBJECT_ID, name: 'A' });
+});
+
+test('webhook: with Include Full Object off, the trigger reads nothing from Haben', async () => {
+	const body = JSON.stringify({
+		type: 'kontakt.angelegt',
+		data: { id: OBJECT_ID, url: `https://haben.example.com/api/v1/kontakte/${OBJECT_ID}` },
+	});
+	const ctx = context({
+		staticData: { webhookId: 'w1', secret: SECRET },
+		params: { options: { includeObject: false } },
+		request: signed(body),
+	});
+	const { workflowData } = await new HabenTrigger().webhook.call(ctx);
+	assert.deepEqual(ctx.calls, []);
+	assert.equal('object' in workflowData[0][0].json, false);
 });
 
 test('webhook: an object deleted before the fetch still starts the workflow', async () => {

@@ -112,12 +112,21 @@ export class HabenTrigger implements INodeType {
 					'Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 			},
 			{
-				displayName: 'Include Full Object',
-				name: 'includeObject',
-				type: 'boolean',
-				default: true,
-				description:
-					'Whether to load the invoice, quote, receipt or contact from the API. Haben sends only its ID and address.',
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				options: [
+					{
+						displayName: 'Include Full Object',
+						name: 'includeObject',
+						type: 'boolean',
+						default: true,
+						description:
+							'Whether to load the invoice, quote, receipt or contact from the API. Haben sends only its ID and address.',
+					},
+				],
 			},
 		],
 	};
@@ -239,7 +248,11 @@ export class HabenTrigger implements INodeType {
 		const event = JSON.parse(rawBody) as IDataObject & { data?: IDataObject };
 		// Same for every attempt of one delivery: downstream nodes detect duplicates with it
 		event.eventId = (this.getHeaderData() as IDataObject)['webhook-id'];
-		if (this.getNodeParameter('includeObject') && typeof event.data?.url === 'string') {
+		// Without the option set, the trigger loads the object, as the default of the option says
+		const { includeObject = true } = this.getNodeParameter('options', {}) as {
+			includeObject?: boolean;
+		};
+		if (includeObject && typeof event.data?.url === 'string') {
 			const path = new URL(event.data.url).pathname;
 			if (OBJECT_PATH.test(path)) {
 				// Deleted, or the token may not read it: start the workflow without it; an error would only make Haben
