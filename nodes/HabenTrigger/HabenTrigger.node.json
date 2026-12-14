@@ -1,0 +1,18 @@
+{
+	"node": "n8n-nodes-haben.habenTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Finance & Accounting"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/Jonasdero/n8n-nodes-haben#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/Jonasdero/n8n-nodes-haben#readme"
+			}
+		]
+	}
+}

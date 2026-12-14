@@ -1,0 +1,63 @@
+{
+  "name": "n8n-nodes-haben",
+  "version": "0.1.0",
+  "description": "n8n nodes for Haben, the self-hosted bookkeeping for freelancers: contacts, invoices, quotes, receipts and signed webhooks",
+  "license": "MIT",
+  "homepage": "https://github.com/Jonasdero/n8n-nodes-haben#readme",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "haben",
+    "bookkeeping",
+    "invoice",
+    "xrechnung",
+    "zugferd"
+  ],
+  "author": {
+    "name": "Jonasdero",
+    "email": "Jonasdero@users.noreply.github.com",
+    "url": "https://github.com/Jonasdero"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jonasdero/n8n-nodes-haben.git"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease",
+    "test": "node --test test/*.test.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/HabenApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Haben/Haben.node.js",
+      "dist/nodes/HabenTrigger/HabenTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "1.5.6",
+    "eslint": "9.32.0",
+    "n8n-workflow": "2.50.10",
+    "prettier": "3.6.2",
+    "release-it": "21.2.0",
+    "typescript": "5.9.2"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "bugs": {
+    "url": "https://github.com/Jonasdero/n8n-nodes-haben/issues"
+  }
+}
