@@ -89,7 +89,7 @@ Set **External Source** (for example `shop`) and **External ID** (the order numb
 
 ### Trigger data
 
-Haben sends a small event: its `type`, the `id` of the object and its API address in `data.url`. With **Include Full Object** on, the trigger loads the object and adds it as `object`. If the object is deleted before the trigger loads it, `object` is `null`. If the token may not read it, `object` is `null` and `objectError` names the cause. Switch the option off when you only need the ID.
+Haben sends a small event: its `type`, the `id` of the object and its API address in `data.url`. With **Options → Include Full Object** on (the default), the trigger loads the object and adds it as `object`. If the object is deleted before the trigger loads it, `object` is `null`. If the token may not read it, `object` is `null` and `objectError` names the cause. Switch the option off when you only need the ID.
 
 **Test** in the webhook list of Haben sends an event of type `webhook.test`. It starts the workflow like any other event. Filter on `type` if a test must not run your steps.
 
