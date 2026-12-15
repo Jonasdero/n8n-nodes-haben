@@ -4,7 +4,7 @@
 
 ## Source and licence
 
-Its field `info.license` names `AGPL-3.0-only`. This repository is under the MIT licence. Whether the file may stay in this repository under these terms is not confirmed. Ask the maintainer before the next change of this file.
+Its field `info.license` names `AGPL-3.0-only`. This repository is under the MIT licence. The owner of Haben permits this file in this repository as test data. The file is not part of the npm package, which contains only `dist/`.
 
 `.prettierignore` excludes the file, so that it stays as Haben serves it.
 
