@@ -74,3 +74,20 @@ async execute(
 - Support `continueOnFail()` to allow workflows to proceed when possible
 - Programmatic-style nodes support both **light and full versioning**.
   See `.agents/versioning.md` for details.
+
+## In this repository
+
+The trigger node `HabenTrigger` is programmatic. It has no `execute()`. It
+uses `webhookMethods` (`checkExists`, `create`, `delete`) and `webhook()`, as
+the [n8n node reference](https://docs.n8n.io/integrations/creating-nodes/build/reference/)
+describes for webhook triggers.
+
+- `create` registers one webhook in Haben and replaces older webhooks of the
+  same trigger. `delete` removes it when the workflow is deactivated.
+- `webhook()` checks the signature of each request before it emits data. Do
+  not remove or weaken this check.
+- Throw only `NodeOperationError` or `NodeApiError`. Wrap a failed HTTP call
+  in a `NodeApiError` and pass the message that Haben sends.
+- The rules for messages in `.agents/nodes-declarative.md`, section "In this
+  repository", apply here too.
+- A change of the webhook methods needs a test in `test/trigger.test.mjs`.
