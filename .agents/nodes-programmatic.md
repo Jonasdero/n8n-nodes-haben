@@ -83,8 +83,7 @@ the [n8n node reference](https://docs.n8n.io/integrations/creating-nodes/build/r
 describes for webhook triggers.
 
 - `create` registers one webhook in Haben and replaces older webhooks of the
-  same trigger. `delete` removes it. Haben must keep no webhook of a
-  deactivated workflow.
+  same trigger. `delete` removes it when the workflow is deactivated.
 - `webhook()` checks the signature of each request before it emits data. Do
   not remove or weaken this check.
 - Throw only `NodeOperationError` or `NodeApiError`. Wrap a failed HTTP call
