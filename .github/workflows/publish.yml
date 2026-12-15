@@ -13,8 +13,38 @@ permissions:
   contents: read
 
 jobs:
+  # The same scan as in CI, on the tagged commit; a failed scan stops the release. Its own job without id-token:
+  # npx loads the scanner and its dependencies without the lockfile, and they must not get the npm login
+  scan:
+    name: Scan like n8n
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: 'npm ci --ignore-scripts'
+
+      - name: Run build
+        run: 'npm run build'
+
+      - name: Scan like n8n
+        env:
+          npm_config_ignore_scripts: 'true'
+        run: 'npx --yes @n8n/scan-community-package@1.6.1 .'
+
   publish:
     name: Publish to npm
+    needs: scan
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -58,12 +88,6 @@ jobs:
         run: 'npm run build && npm test'
 
       # In GitHub Actions, `npm run release` runs lint and build, then `npm publish` with provenance.
-      # Without NPM_TOKEN, npm uses trusted publishing (OIDC).
+      # npm logs in with trusted publishing (OIDC); the workflow has no token.
       - name: Publish
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -n "$NPM_TOKEN" ]; then
-            npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
-          fi
-          npm run release
+        run: 'npm run release'

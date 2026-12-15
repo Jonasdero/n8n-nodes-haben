@@ -25,7 +25,7 @@ A new push to the same pull request cancels the older run. The job has the permi
 
 Since May 2026, n8n accepts community nodes for verification only when GitHub Actions published them with an [npm provenance statement](https://docs.npmjs.com/generating-provenance-statements). The statement shows which workflow, repository and commit built the package. On npm, the package page shows it as a badge.
 
-The workflow has these steps:
+First, the job **Scan like n8n** runs the scan from CI again on the tagged commit. A failed scan stops the release. It runs in its own job without `id-token`, because `npx` loads the scanner without the lockfile. Then the job **Publish to npm** has these steps:
 
 1. **Check tag, version and branch.** The tag must be the same as `version` in `package.json`, and the tagged commit must be on `main`. So a typing error in the tag, or a tag on an unreviewed branch, stops the run before anything goes to npm. The step also prints the npm version (trusted publishing needs npm 11.5.1 or later).
 2. **Install dependencies**, as in CI.
@@ -34,18 +34,9 @@ The workflow has these steps:
 
 The job has `id-token: write`. GitHub then gives the job a short-lived OIDC token. npm uses it to sign the provenance statement and, with trusted publishing, to log in.
 
-### Set up publishing once
+### Trusted publishing
 
-npm sets up a trusted publisher in the settings of an existing package. So the first version needs a token:
-
-1. On npmjs.com, create a granular access token that may publish `n8n-nodes-haben`, with a short expiry.
-2. In GitHub, open **Settings → Secrets and variables → Actions** and add it as `NPM_TOKEN`.
-3. Release the first version (below).
-4. On npmjs.com, open the package settings. Under **Trusted Publisher**, add GitHub Actions with the owner and name of this repository and the workflow file name `publish.yml`.
-5. Delete the secret `NPM_TOKEN` in GitHub and the token on npmjs.com. Without the secret, the workflow uses trusted publishing.
-6. Under **Settings → Publishing access** of the package, select **Require two-factor authentication and disallow tokens**. Then only this workflow can publish.
-
-Details: [npm trusted publishers](https://docs.npmjs.com/trusted-publishers).
+On npmjs.com, the package settings name GitHub Actions with this repository and the workflow file `publish.yml` as trusted publisher. npm accepts a publish only from this workflow, so the repository has no npm token. **Publishing access** is set to **Require two-factor authentication and disallow tokens**. Details: [npm trusted publishers](https://docs.npmjs.com/trusted-publishers).
 
 ### Release a version
 
@@ -60,7 +51,7 @@ Details: [npm trusted publishers](https://docs.npmjs.com/trusted-publishers).
 
 3. Watch the run under **Actions → Publish**. When it is green, the version is on npm.
 
-Use versions without a `v` prefix. The workflow starts only for tags like `1.2.3` or `2.0.0-rc.1`.
+Use versions without a `v` prefix. A tag like `v1.2.3` also starts the workflow, but the first step stops it, because `package.json` has no `v`.
 
 Do not use `npm run release` on your computer. There, `n8n-node release` runs `release-it`, which rewrites `CHANGELOG.md` from the commit messages and runs `auto-changelog` through `npx` without a fixed version. A direct `npm publish` stops: the `prepublishOnly` script allows a publish only through the release command.
 
@@ -102,5 +93,5 @@ When you add an action, pin it the same way. You find the SHA of a release on th
 | `Tag … does not match version … in package.json` | The tag and `version` differ. Delete the tag and tag the correct version.                                         |
 | `Tag … points to a commit that is not on main`   | The tag is on a branch. Merge first, then tag the commit on `main`.                                               |
 | `Run \`npm run release\` to publish the package` | Someone ran `npm publish` directly. Push a tag instead.                                                           |
-| `ENEEDAUTH` or `E404` during the publish         | No `NPM_TOKEN` and no trusted publisher, or the publisher has a different repository or file name.                |
+| `ENEEDAUTH` or `E404` during the publish         | The trusted publisher on npmjs.com is missing, or it names another repository or workflow file.                   |
 | Error only in "Scan like n8n"                    | An `eslint-disable` comment hides the error from `npm run lint`, or a rule of the scan is stricter. Fix the code. |

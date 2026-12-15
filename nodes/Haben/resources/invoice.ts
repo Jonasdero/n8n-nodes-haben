@@ -18,13 +18,30 @@ export async function linesToBody(
 	if (lines.length === 0) {
 		throw new NodeOperationError(this.getNode(), 'Add at least one line item');
 	}
+	// An empty expression would become 0 with Number(): a free line instead of an error
+	const whole = (line: IDataObject, field: string, index: number): number => {
+		const value = line[field];
+		const number =
+			typeof value === 'number'
+				? value
+				: typeof value === 'string' && /^\s*[+-]?\d+\s*$/.test(value)
+					? Number(value)
+					: NaN;
+		if (!Number.isSafeInteger(number)) {
+			throw new NodeOperationError(
+				this.getNode(),
+				`Line ${index + 1}: ${field} must be a whole number, got "${String(value)}"`,
+			);
+		}
+		return number;
+	};
 	const body = (requestOptions.body ?? {}) as IDataObject;
-	body.lines = lines.map((line) => ({
+	body.lines = lines.map((line, index) => ({
 		description: line.description,
-		quantity: Number(line.quantity),
+		quantity: whole(line, 'quantity', index),
 		unit: line.unit,
-		unitPrice: Number(line.unitPrice),
-		taxRate: Number(line.taxRate),
+		unitPrice: whole(line, 'unitPrice', index),
+		taxRate: whole(line, 'taxRate', index),
 		...(line.detail ? { detail: line.detail } : {}),
 	}));
 	return { ...requestOptions, body };
