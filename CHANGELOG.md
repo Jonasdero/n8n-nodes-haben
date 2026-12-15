@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+- Create Draft stops with an error when a quantity, price or tax rate of a line is empty or not a whole number. Before, an empty expression became 0, for example a line with the price 0.
+- Haben Trigger: when it replaces a webhook, a failed delete of one older webhook no longer keeps the other older webhooks in Haben.
+- Haben Trigger: a selection with the same event twice no longer counts as the same as the events of the webhook in Haben.
+- Haben Trigger: when Haben sends no valid object address or does not answer within 10 seconds, the workflow starts with `object: null` and `objectError`. Before, an address that was not valid made the delivery fail, and a slow answer made Haben send the event again.
+- Publish: the workflow logs in to npm only with trusted publishing and runs the n8n scan before it publishes.
+
 ## 0.1.0
 
 - Haben node: create, update, get and search contacts; create invoice drafts, also one per external order; get and list invoices, quotes, receipts, recurring invoices, order confirmations, delivery notes, articles and time entries. All amounts and quantities use the units of the API (cents, thousandths, basis points).

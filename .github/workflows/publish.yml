@@ -57,13 +57,13 @@ jobs:
       - name: Run tests
         run: 'npm run build && npm test'
 
-      # In GitHub Actions, `npm run release` runs lint and build, then `npm publish` with provenance.
-      # Without NPM_TOKEN, npm uses trusted publishing (OIDC).
-      - name: Publish
+      # The same scan as in CI: a tag on a commit whose CI run failed still stops here
+      - name: Scan like n8n
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -n "$NPM_TOKEN" ]; then
-            npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
-          fi
-          npm run release
+          npm_config_ignore_scripts: 'true'
+        run: 'npx --yes @n8n/scan-community-package@1.6.1 .'
+
+      # In GitHub Actions, `npm run release` runs lint and build, then `npm publish` with provenance.
+      # npm logs in with trusted publishing (OIDC); the workflow has no token.
+      - name: Publish
+        run: 'npm run release'

@@ -39,12 +39,15 @@ const NO_WEBHOOKS =
 /** Path of an object in the REST API, as Haben puts it into data.url; the signature proves it comes from Haben */
 const OBJECT_PATH = /^\/api\/v1\/[a-z]+(?:\/[a-z]+)*\/[0-9a-f-]{36}$/;
 
+/** Haben waits 15 seconds for the answer to a delivery, then sends it again */
+const OBJECT_TIMEOUT_MS = 10_000;
+
 /** Request to the REST API; with missingOk a 404 returns undefined instead of an error */
 async function habenRequest(
 	this: IHookFunctions | IWebhookFunctions | ILoadOptionsFunctions,
 	method: IHttpRequestMethods,
 	path: string,
-	options: { body?: IDataObject; missingOk?: boolean } = {},
+	options: { body?: IDataObject; missingOk?: boolean; timeout?: number } = {},
 ): Promise<IDataObject | undefined> {
 	const credentials = await this.getCredentials('habenApi');
 	let response: { statusCode: number; body: IDataObject };
@@ -56,6 +59,7 @@ async function habenRequest(
 			json: true,
 			ignoreHttpStatusErrors: true,
 			returnFullResponse: true,
+			...(options.timeout ? { timeout: options.timeout } : {}),
 		})) as { statusCode: number; body: IDataObject };
 	} catch (error) {
 		throw new NodeApiError(this.getNode(), error as JsonObject);
@@ -73,7 +77,10 @@ async function habenRequest(
 }
 
 function sameEvents(a: unknown, b: string[]): boolean {
-	return Array.isArray(a) && a.length === b.length && b.every((event) => a.includes(event));
+	if (!Array.isArray(a)) return false;
+	const existing = new Set(a);
+	const wanted = new Set(b);
+	return existing.size === wanted.size && [...wanted].every((event) => existing.has(event));
 }
 
 export class HabenTrigger implements INodeType {
@@ -202,20 +209,29 @@ export class HabenTrigger implements INodeType {
 				// answer got lost on an earlier try; both would send every event a second time. A failed cleanup does not
 				// fail the activation: the new webhook works, and events of an old one fail the signature check
 				const url = this.getNodeWebhookUrl('default');
+				let older: string[];
 				try {
 					const list = await habenRequest.call(this, 'GET', '/webhooks');
-					const older = ((list?.data ?? []) as IDataObject[])
+					older = ((list?.data ?? []) as IDataObject[])
 						.filter((w) => w.id !== webhook.id && (w.url === url || w.id === replaced))
 						.map((w) => String(w.id));
-					for (const id of older) {
-						await habenRequest.call(this, 'DELETE', `/webhooks/${encodeURIComponent(id)}`, {
-							missingOk: true,
-						});
-					}
 				} catch (error) {
 					this.logger.warn(
 						`Haben Trigger: older webhooks stay in Haben: ${(error as Error).message}`,
 					);
+					return true;
+				}
+				// Each one on its own: one failed delete does not keep the others
+				for (const id of older) {
+					try {
+						await habenRequest.call(this, 'DELETE', `/webhooks/${encodeURIComponent(id)}`, {
+							missingOk: true,
+						});
+					} catch (error) {
+						this.logger.warn(
+							`Haben Trigger: older webhook ${id} stays in Haben: ${(error as Error).message}`,
+						);
+					}
 				}
 				return true;
 			},
@@ -253,19 +269,20 @@ export class HabenTrigger implements INodeType {
 			includeObject?: boolean;
 		};
 		if (includeObject && typeof event.data?.url === 'string') {
-			const path = new URL(event.data.url).pathname;
-			if (OBJECT_PATH.test(path)) {
-				// Deleted, or the token may not read it: start the workflow without it; an error would only make Haben
-				// retry for 31 hours and start nothing
-				try {
+			// Deleted, not readable for the token, no answer in time or no valid address: start the workflow without
+			// the object; an error would only make Haben retry for 31 hours and start nothing
+			try {
+				const path = new URL(event.data.url).pathname;
+				if (OBJECT_PATH.test(path)) {
 					event.object =
 						(await habenRequest.call(this, 'GET', path.slice('/api/v1'.length), {
 							missingOk: true,
+							timeout: OBJECT_TIMEOUT_MS,
 						})) ?? null;
-				} catch (error) {
-					event.object = null;
-					event.objectError = (error as Error).message;
 				}
+			} catch (error) {
+				event.object = null;
+				event.objectError = (error as Error).message;
 			}
 		}
 		return { workflowData: [this.helpers.returnJsonArray(event)] };

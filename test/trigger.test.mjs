@@ -263,3 +263,40 @@ test('create: a failed cleanup keeps the new webhook working', async () => {
 	assert.equal(await hooks.create.call(ctx), true);
 	assert.deepEqual([ctx.staticData.webhookId, ctx.staticData.secret], ['new', SECRET]);
 });
+
+test('create: one failed cleanup does not stop the cleanup of the other old webhooks', async () => {
+	const ctx = context({
+		answers: {
+			'POST /webhooks': { statusCode: 201, body: { id: 'new', secret: SECRET } },
+			'GET /webhooks': {
+				statusCode: 200,
+				body: { data: [{ id: 'a', url: URL_N8N }, { id: 'b', url: URL_N8N }] },
+			},
+			'DELETE /webhooks/a': { statusCode: 503, body: {} },
+		},
+	});
+	assert.equal(await hooks.create.call(ctx), true);
+	assert.ok(ctx.calls.includes('DELETE /webhooks/b'));
+});
+
+test('checkExists: a selection with a duplicate event is not the same as the webhook events', async () => {
+	const ctx = context({
+		staticData: { webhookId: 'w1', secret: SECRET },
+		params: { events: ['kontakt.angelegt', 'kontakt.angelegt'] },
+		answers: {
+			'GET /webhooks/w1': {
+				statusCode: 200,
+				body: { url: URL_N8N, events: ['kontakt.angelegt', 'rechnung.bezahlt'] },
+			},
+		},
+	});
+	assert.equal(await hooks.checkExists.call(ctx), false);
+});
+
+test('webhook: an object address that is not a URL still starts the workflow, with the reason', async () => {
+	const body = JSON.stringify({ type: 'kontakt.angelegt', data: { id: OBJECT_ID, url: 'kontakte' } });
+	const ctx = context({ staticData: { webhookId: 'w1', secret: SECRET }, request: signed(body) });
+	const { workflowData } = await new HabenTrigger().webhook.call(ctx);
+	assert.equal(workflowData[0][0].json.object, null);
+	assert.equal(typeof workflowData[0][0].json.objectError, 'string');
+});

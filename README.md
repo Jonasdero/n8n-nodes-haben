@@ -61,13 +61,13 @@ If n8n and Haben run in the same Docker network, use the internal address, for e
 
 ## Limits
 
-Haben accepts 120 requests per minute per token. The node sends one request per item. **Return All** sends one request per 500 entries, so 10,000 invoices cost 20 requests. For larger runs, use the **Loop Over Items** node with a **Wait** node. Contacts have no external reference: a run that fails midway and runs again can create a contact twice. Search for the contact first.
+Haben accepts 120 requests per minute per token. The node sends one request per item. **Return All** sends one request per 500 entries, so 10,000 invoices cost 21 requests (the last page is empty). The trigger sends one request per event when it loads the object. These requests count against the same limit. For larger runs, use the **Loop Over Items** node with a **Wait** node. Contacts have no external reference: a run that fails midway and runs again can create a contact twice. Search for the contact first.
 
 ## Compatibility
 
 Tested with n8n 2.50 and Haben with REST API version 1. The trigger needs a Haben version with webhooks. With an older version, publishing the workflow fails with a message that says so.
 
-Within REST API version 1, Haben only adds events and fields. The node ignores fields it does not know.
+Within REST API version 1, Haben only adds events and fields. New fields show in the output without a node update.
 
 ## Usage
 
@@ -89,7 +89,7 @@ Set **External Source** (for example `shop`) and **External ID** (the order numb
 
 ### Trigger data
 
-Haben sends a small event: its `type`, the `id` of the object and its API address in `data.url`. With **Options → Include Full Object** on (the default), the trigger loads the object and adds it as `object`. If the object is deleted before the trigger loads it, `object` is `null`. If the token may not read it, `object` is `null` and `objectError` names the cause. Switch the option off when you only need the ID.
+Haben sends a small event: its `type`, the `id` of the object and its API address in `data.url`. With **Options → Include Full Object** on (the default), the trigger loads the object and adds it as `object`. If the object is deleted before the trigger loads it, `object` is `null`. If the token may not read it, or Haben does not answer within 10 seconds, `object` is `null` and `objectError` names the cause. The workflow starts in each case. When a step needs the object, switch the option off and read the object with the Haben node, which can retry. Switch the option off when you only need the ID.
 
 **Test** in the webhook list of Haben sends an event of type `webhook.test`. It starts the workflow like any other event. Filter on `type` if a test must not run your steps.
 
