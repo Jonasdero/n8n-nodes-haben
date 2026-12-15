@@ -106,18 +106,7 @@ The trigger checks the signature of each event ([Standard Webhooks](https://www.
 
 ## Development
 
-Needs Node.js 24.
-
-```sh
-npm ci --ignore-scripts
-npm run lint
-npm run build && npm test
-npm run dev   # starts n8n on http://localhost:5678 with this node
-```
-
-The tests run without n8n and without Haben. They compare the node with the API description of the oldest supported Haben version in `test/fixtures/openapi.json`.
-
-[GitHub Actions](docs/github-actions.md) explains the checks of each pull request, how to release a version and how npm publishing is set up.
+[AGENTS.md](AGENTS.md#way-of-working) has the setup and the checks before each pull request. They apply to people and to AI coding agents. [Testing](docs/testing.md) explains the tests and the check in n8n. [GitHub Actions](docs/github-actions.md) explains the checks of each pull request, how to release a version and how npm publishing is set up.
 
 ## Resources
 

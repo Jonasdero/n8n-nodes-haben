@@ -104,3 +104,19 @@ sending (e.g. add custom headers or body transformations).
 - Only add custom functions when necessary.
 - Declarative-style nodes only support **light versioning** (not full
   versioning). See `.agents/versioning.md` for details.
+
+## In this repository
+
+The action node `Haben` is declarative.
+
+- A `preSend` or `postReceive` function throws only `NodeOperationError` or
+  `NodeApiError`, with `this.getNode()`.
+- Check a value that n8n would convert silently, such as an empty expression
+  that `Number()` turns into `0`. Name the field and the value in the message.
+- A message must not contain a token, a header or a full API response.
+- A message and its description must not contain the words "error",
+  "problem", "failure" or "mistake"
+  ([n8n UX guidelines](https://docs.n8n.io/integrations/creating-nodes/build/reference/ux-guidelines/)).
+  Say what happened and what the user can do.
+- Each new request must match `test/fixtures/openapi.json`. The contract test
+  checks this ([docs/testing.md](../docs/testing.md)).
