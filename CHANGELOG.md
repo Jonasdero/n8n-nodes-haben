@@ -4,9 +4,9 @@
 
 - Create Draft stops with an error when a quantity, price or tax rate of a line is empty or not a whole number. Before, an empty expression became 0, for example a line with the price 0.
 - Haben Trigger: when it replaces a webhook, a failed delete of one older webhook no longer keeps the other older webhooks in Haben.
-- Haben Trigger: a selection with the same event twice no longer counts as the same as the events of the webhook in Haben.
-- Haben Trigger: when Haben sends no valid object address or does not answer within 10 seconds, the workflow starts with `object: null` and `objectError`. Before, an address that was not valid made the delivery fail, and a slow answer made Haben send the event again.
-- Publish: the workflow logs in to npm only with trusted publishing and runs the n8n scan before it publishes.
+- Haben Trigger: when the selection has one event twice, the trigger no longer misses that another event of the webhook in Haben is not selected any more. The order of the events does not matter.
+- Haben Trigger: when the object address of an event is not one of the API, or Haben does not answer within 10 seconds, the workflow starts with `object: null` and `objectError`. Before, an address that was not valid made the delivery fail, and a slow answer made Haben send the event again.
+- Publish: the workflow logs in to npm only with trusted publishing and runs the n8n scan again before it publishes.
 
 ## 0.1.0
 

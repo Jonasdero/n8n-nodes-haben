@@ -22,9 +22,11 @@ export async function linesToBody(
 	const whole = (line: IDataObject, field: string, index: number): number => {
 		const value = line[field];
 		const number =
-			typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')
-				? Number(value)
-				: NaN;
+			typeof value === 'number'
+				? value
+				: typeof value === 'string' && /^\s*[+-]?\d+\s*$/.test(value)
+					? Number(value)
+					: NaN;
 		if (!Number.isSafeInteger(number)) {
 			throw new NodeOperationError(
 				this.getNode(),

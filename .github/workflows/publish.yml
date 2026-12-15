@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  # The same scan as in CI, so a tag on a commit whose CI run failed stops here. Its own job without id-token:
+  # The same scan as in CI, on the tagged commit; a failed scan stops the release. Its own job without id-token:
   # npx loads the scanner and its dependencies without the lockfile, and they must not get the npm login
   scan:
     name: Scan like n8n

@@ -83,12 +83,20 @@ test('sends quantities and prices in the units of the API, unchanged', async () 
 });
 
 test('refuses a quantity, price or tax rate that is empty or not whole, instead of sending 0', async () => {
-	const line = { description: 'Beratung', quantity: 1000, unit: 'Std.', unitPrice: 12050, taxRate: 1900 };
+	const line = {
+		description: 'Beratung',
+		quantity: 1000,
+		unit: 'Std.',
+		unitPrice: 12050,
+		taxRate: 1900,
+	};
 	for (const [field, value] of [
 		['unitPrice', ''],
 		['unitPrice', null],
 		['quantity', '1,5'],
 		['quantity', 1.5],
+		['unitPrice', '1e-324'],
+		['unitPrice', '1.0000000000000001'],
 		['taxRate', true],
 	]) {
 		const context = {
