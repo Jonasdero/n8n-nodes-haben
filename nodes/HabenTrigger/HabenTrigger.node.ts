@@ -143,8 +143,7 @@ export class HabenTrigger implements INodeType {
 			async getEvents(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 				const description = await habenRequest.call(this, 'GET', '/openapi.json');
 				const schemas = (description?.components as IDataObject | undefined)?.schemas as
-					| IDataObject
-					| undefined;
+					IDataObject | undefined;
 				const events = (
 					schemas?.WebhookCreate as { properties?: { events?: { items?: { enum?: unknown } } } }
 				)?.properties?.events?.items?.enum;
@@ -273,13 +272,13 @@ export class HabenTrigger implements INodeType {
 			// the object; an error would only make Haben retry for 31 hours and start nothing
 			try {
 				const path = new URL(event.data.url).pathname;
-				if (OBJECT_PATH.test(path)) {
-					event.object =
-						(await habenRequest.call(this, 'GET', path.slice('/api/v1'.length), {
-							missingOk: true,
-							timeout: OBJECT_TIMEOUT_MS,
-						})) ?? null;
-				}
+				if (!OBJECT_PATH.test(path))
+					throw new NodeOperationError(this.getNode(), `No object address of the API: ${path}`);
+				event.object =
+					(await habenRequest.call(this, 'GET', path.slice('/api/v1'.length), {
+						missingOk: true,
+						timeout: OBJECT_TIMEOUT_MS,
+					})) ?? null;
 			} catch (error) {
 				event.object = null;
 				event.objectError = (error as Error).message;

@@ -270,7 +270,12 @@ test('create: one failed cleanup does not stop the cleanup of the other old webh
 			'POST /webhooks': { statusCode: 201, body: { id: 'new', secret: SECRET } },
 			'GET /webhooks': {
 				statusCode: 200,
-				body: { data: [{ id: 'a', url: URL_N8N }, { id: 'b', url: URL_N8N }] },
+				body: {
+					data: [
+						{ id: 'a', url: URL_N8N },
+						{ id: 'b', url: URL_N8N },
+					],
+				},
 			},
 			'DELETE /webhooks/a': { statusCode: 503, body: {} },
 		},
@@ -293,10 +298,31 @@ test('checkExists: a selection with a duplicate event is not the same as the web
 	assert.equal(await hooks.checkExists.call(ctx), false);
 });
 
-test('webhook: an object address that is not a URL still starts the workflow, with the reason', async () => {
-	const body = JSON.stringify({ type: 'kontakt.angelegt', data: { id: OBJECT_ID, url: 'kontakte' } });
+test('webhook: an object address that is not one of the API still starts the workflow, with the reason', async () => {
+	for (const url of ['kontakte', 'https://haben.example.com/foo']) {
+		const body = JSON.stringify({ type: 'kontakt.angelegt', data: { id: OBJECT_ID, url } });
+		const ctx = context({ staticData: { webhookId: 'w1', secret: SECRET }, request: signed(body) });
+		const { workflowData } = await new HabenTrigger().webhook.call(ctx);
+		assert.deepEqual(ctx.calls, []);
+		assert.equal(workflowData[0][0].json.object, null);
+		assert.equal(typeof workflowData[0][0].json.objectError, 'string');
+	}
+});
+
+test('webhook: the object fetch gives up before Haben sends the event again, and the workflow still starts', async () => {
+	const body = JSON.stringify({
+		type: 'kontakt.angelegt',
+		data: { id: OBJECT_ID, url: `https://haben.example.com/api/v1/kontakte/${OBJECT_ID}` },
+	});
 	const ctx = context({ staticData: { webhookId: 'w1', secret: SECRET }, request: signed(body) });
+	let timeout;
+	ctx.helpers.httpRequestWithAuthentication = async (_cred, options) => {
+		timeout = options.timeout;
+		throw new Error('timeout of 10000ms exceeded');
+	};
 	const { workflowData } = await new HabenTrigger().webhook.call(ctx);
+	// Haben waits 15 seconds for the answer to a delivery
+	assert.ok(timeout > 0 && timeout < 15_000);
 	assert.equal(workflowData[0][0].json.object, null);
-	assert.equal(typeof workflowData[0][0].json.objectError, 'string');
+	assert.match(workflowData[0][0].json.objectError, /timeout/);
 });
