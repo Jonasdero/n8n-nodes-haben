@@ -25,13 +25,12 @@ A new push to the same pull request cancels the older run. The job has the permi
 
 Since May 2026, n8n accepts community nodes for verification only when GitHub Actions published them with an [npm provenance statement](https://docs.npmjs.com/generating-provenance-statements). The statement shows which workflow, repository and commit built the package. On npm, the package page shows it as a badge.
 
-The workflow has these steps:
+First, the job **Scan like n8n** runs the scan from CI again, so a tag on a commit whose CI run failed stops there. It runs in its own job without `id-token`, because `npx` loads the scanner without the lockfile. Then the job **Publish to npm** has these steps:
 
 1. **Check tag, version and branch.** The tag must be the same as `version` in `package.json`, and the tagged commit must be on `main`. So a typing error in the tag, or a tag on an unreviewed branch, stops the run before anything goes to npm. The step also prints the npm version (trusted publishing needs npm 11.5.1 or later).
 2. **Install dependencies**, as in CI.
 3. **Run tests**: build and `npm test`.
-4. **Scan like n8n**, as in CI. A tag on a commit whose CI run failed stops here.
-5. **Publish**: `npm run release`. In GitHub Actions, `n8n-node release` runs lint and build again, then `npm publish` with provenance.
+4. **Publish**: `npm run release`. In GitHub Actions, `n8n-node release` runs lint and build again, then `npm publish` with provenance.
 
 The job has `id-token: write`. GitHub then gives the job a short-lived OIDC token. npm uses it to sign the provenance statement and, with trusted publishing, to log in.
 
