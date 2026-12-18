@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Haben Trigger: when Haben rejects the webhook address of n8n with `422`, for example a link-local or unspecified address, the activation of the trigger fails with a message that names the address, the reason of Haben, `N8N_WEBHOOK_URL` of n8n and what to do at the limit of 50 webhooks.
+- README: the trigger needs the first Haben release with webhooks; the `422` cases; how n8n 2.50 shows a failed activation; Haben deletes the webhooks of a deleted token.
+
 ## 0.1.1
 
 - Create Draft stops with an error when a quantity, price or tax rate of a line is empty or not a whole number. Before, an empty expression became 0, for example a line with the price 0.

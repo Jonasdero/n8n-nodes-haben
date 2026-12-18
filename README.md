@@ -65,7 +65,7 @@ Haben accepts 120 requests per minute per token. The node sends one request per 
 
 ## Compatibility
 
-Tested with n8n 2.50 and Haben with REST API version 1. The trigger needs a Haben version with webhooks. With an older version, publishing the workflow fails with a message that says so.
+Tested with n8n 2.50 and Haben with REST API version 1. The trigger needs the first Haben release with [webhooks](https://haben.app/webhooks.html) or a later one. With an older version, publishing the workflow fails with a message that says so.
 
 Within REST API version 1, Haben only adds events and fields. New fields show in the output without a node update.
 
@@ -97,9 +97,11 @@ The trigger checks the signature of each event ([Standard Webhooks](https://www.
 
 ### When events do not arrive
 
-- In n8n 2, a failed activation shows only in the n8n log. The workflow still shows as published. A token without the right for an event causes this: Haben answers `403` and names the missing right.
+- In n8n 2.50, a failed activation shows only as a mark on **Publish**. Hover over it: n8n names the trigger that failed, but not the reason. Check the causes below.
+- A token without the right for an event: Haben answers `403` and names the missing right.
+- Haben rejects a webhook address with `422` when it points to a link-local or unspecified address, such as `169.254.169.254` or `0.0.0.0`, also behind a host name. Addresses in a private network and on the same computer are allowed. Set `N8N_WEBHOOK_URL` of n8n (`WEBHOOK_URL` in older versions) to an address that Haben can reach, then publish the workflow again. Haben also answers `422` when the token already has 50 webhooks: delete a webhook that is not used in Haben.
 - When you change the events or the address of n8n, publish the workflow again. The trigger then replaces the webhook in Haben. Events that Haben had not delivered yet to the old webhook are lost.
-- A token expires after 30, 90 or 365 days, and the webhook belongs to the token that created it. Before the token expires, create a new token. Unpublish the workflow: the trigger deletes the webhook with the old token. Put the new token into the credential, then publish the workflow. If the old token has already expired, delete its webhook in Haben by hand.
+- A token expires after 30, 90 or 365 days, and the webhook belongs to the token that created it. Before the token expires, create a new token. Unpublish the workflow: the trigger deletes the webhook with the old token. Put the new token into the credential, then publish the workflow. If the old token has already expired, delete its webhook in Haben by hand. When you delete a token in Haben, Haben deletes its webhooks too.
 - A webhook belongs to the address of Haben. When you restore a backup into a test instance under another address, its webhooks show as **Andere Adresse** and the test instance sends nothing. To use a webhook there, select **Fortsetzen** in Haben.
 - Haben sends nothing while the webhook is paused, the API access is off, or the token is expired or revoked.
 - After Haben moves to another address, change the Haben URL in the credential and publish the workflow again. The trigger then replaces the webhook, because Haben sends nothing to a webhook created under the old address.

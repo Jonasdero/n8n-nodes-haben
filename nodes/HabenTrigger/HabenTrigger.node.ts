@@ -185,14 +185,29 @@ export class HabenTrigger implements INodeType {
 			},
 
 			async create(this: IHookFunctions): Promise<boolean> {
-				const webhook = await habenRequest.call(this, 'POST', '/webhooks', {
-					body: {
-						url: this.getNodeWebhookUrl('default'),
-						events: this.getNodeParameter('events') as string[],
-						description: `n8n: ${this.getWorkflow().name ?? 'workflow'}`.slice(0, 200),
-					},
-					missingOk: true,
-				});
+				const url = this.getNodeWebhookUrl('default');
+				let webhook: IDataObject | undefined;
+				try {
+					webhook = await habenRequest.call(this, 'POST', '/webhooks', {
+						body: {
+							url,
+							events: this.getNodeParameter('events') as string[],
+							description: `n8n: ${this.getWorkflow().name ?? 'workflow'}`.slice(0, 200),
+						},
+						missingOk: true,
+					});
+				} catch (error) {
+					// 422: Haben does not send to this address (link-local or unspecified) or the token has 50 webhooks
+					// The lint rule require-node-api-error forbids `throw error`; both constructors hand back an error of their own class
+					if (!(error instanceof NodeApiError))
+						throw new NodeOperationError(this.getNode(), error as Error);
+					if (error.httpCode !== '422')
+						throw new NodeApiError(this.getNode(), error as unknown as JsonObject);
+					throw new NodeOperationError(
+						this.getNode(),
+						`Haben rejected the webhook for ${url}: ${error.message} If the address is the problem, set N8N_WEBHOOK_URL of n8n (WEBHOOK_URL in older versions) to an address that Haben can reach. If the token has 50 webhooks, delete one that is not used in Haben.`,
+					);
+				}
 				if (!webhook) throw new NodeOperationError(this.getNode(), NO_WEBHOOKS);
 				if (typeof webhook.id !== 'string' || typeof webhook.secret !== 'string') {
 					throw new NodeOperationError(
@@ -207,7 +222,6 @@ export class HabenTrigger implements INodeType {
 				// Older webhooks of this trigger: the one this replaces (checkExists kept it until now) and one whose
 				// answer got lost on an earlier try; both would send every event a second time. A failed cleanup does not
 				// fail the activation: the new webhook works, and events of an old one fail the signature check
-				const url = this.getNodeWebhookUrl('default');
 				let older: string[];
 				try {
 					const list = await habenRequest.call(this, 'GET', '/webhooks');

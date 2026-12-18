@@ -151,6 +151,33 @@ test('create: a Haben without webhooks gets a clear message', async () => {
 	await assert.rejects(hooks.create.call(ctx), /version without webhooks/);
 });
 
+test('create: a webhook address that Haben rejects names the address, the reason and N8N_WEBHOOK_URL', async () => {
+	const reason = 'Die Adresse ist gesperrt: Sie zeigt auf eine Link-Local-Adresse.';
+	const ctx = context({
+		answers: { 'POST /webhooks': { statusCode: 422, body: { error: { message: reason } } } },
+	});
+	await assert.rejects(hooks.create.call(ctx), (error) => {
+		assert.equal(error.name, 'NodeOperationError');
+		for (const part of [URL_N8N, reason, 'N8N_WEBHOOK_URL'])
+			assert.ok(error.message.includes(part));
+		return true;
+	});
+	assert.equal(ctx.staticData.webhookId, undefined);
+});
+
+test('create: an error outside the API, such as a missing credential, keeps its message', async () => {
+	const ctx = context();
+	const original = new Error('Credentials could not be resolved');
+	ctx.getCredentials = async () => {
+		throw original;
+	};
+	await assert.rejects(hooks.create.call(ctx), (error) => {
+		assert.equal(error.message, original.message);
+		assert.equal(error.cause, original);
+		return true;
+	});
+});
+
 test('events come from the API description, also those the node does not know yet', async () => {
 	const ctx = context({
 		answers: {
