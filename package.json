@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-haben",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "n8n nodes for Haben, the self-hosted bookkeeping for freelancers: contacts, invoices, quotes, receipts and signed webhooks",
   "license": "MIT",
   "homepage": "https://github.com/Jonasdero/n8n-nodes-haben#readme",
