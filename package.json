@@ -30,7 +30,8 @@
     "lint:fix": "n8n-node lint --fix",
     "release": "n8n-node release",
     "prepublishOnly": "n8n-node prerelease",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "api:coverage": "node test/api-coverage.mjs"
   },
   "files": [
     "dist"
