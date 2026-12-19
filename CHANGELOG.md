@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Package: the author email is an address that receives mail, so that n8n can verify the author of the community node.
+
 ## 0.1.2
 
 - Haben Trigger: when Haben rejects the webhook address of n8n with `422`, for example a link-local or unspecified address, the activation of the trigger fails with a message that names the address, the reason of Haben, `N8N_WEBHOOK_URL` of n8n and what to do at the limit of 50 webhooks.
