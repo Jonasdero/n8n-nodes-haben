@@ -9,6 +9,7 @@ This page tells which tests exist, what they prove, and how to run them.
 | Unit     | `test/generic-functions.test.mjs` | the build                                | the webhook signature with the test vector of [Standard Webhooks](https://www.standardwebhooks.com/), the API address, the invoice lines, the ID checks |
 | Unit     | `test/trigger.test.mjs`           | the build                                | how the trigger creates, replaces and deletes its webhook in Haben, and what `webhook()` emits                                                          |
 | Contract | `test/contract.test.mjs`          | the build                                | each operation, field and trigger request exists in the API description of Haben                                                                        |
+| Unit     | `test/api-coverage.test.mjs`      | the build                                | `npm run api:coverage` finds operations and events that the nodes do not use                                                                            |
 | Manual   | none                              | n8n, a Haben test instance with webhooks | the editor shows and runs the nodes, and the webhook works end to end                                                                                   |
 
 The tests import the nodes from `dist/`. Build first:
@@ -31,6 +32,22 @@ There is no integration test against a real Haben. The check in n8n below takes 
 - A parameter that changes its type: test the old and the new value shape ([.agents/versioning.md](../.agents/versioning.md#in-this-repository)).
 - A change of the webhook methods or of `webhook()`: extend `test/trigger.test.mjs`.
 - A change of the signature check: keep the test vector of Standard Webhooks in `test/generic-functions.test.mjs` passing.
+
+## Keep up with Haben
+
+Haben releases about once a week. Within REST API version 1 it only adds endpoints, fields and events, so a new Haben does not break the node. The node only misses the new functions.
+
+1. Watch the releases of [Speicherstadt/haben](https://github.com/Speicherstadt/haben/releases) on GitHub (**Watch → Custom → Releases**). Lines that start with `REST-API` or name webhooks tell what is new.
+2. Get `/api/v1/openapi.json` from a Haben test instance of the new version. It needs no token.
+3. List what the nodes do not use yet:
+
+   ```sh
+   npm run build && npm run api:coverage -- <file or URL of /api/v1/openapi.json>
+   ```
+
+   The list shows each operation without a node operation and each event that the trigger offers without a name. Such an event works already; it shows its value instead of a name. The list does not show new fields of operations that the node uses already; the release notes of Haben name them.
+
+4. Open an issue for each gap that users need. Build it in its own pull request. Change `test/fixtures/openapi.json` only when the node then needs a newer Haben ([test/fixtures/README.md](../test/fixtures/README.md)).
 
 ## Check in n8n
 

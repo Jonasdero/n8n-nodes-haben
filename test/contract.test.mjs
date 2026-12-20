@@ -4,12 +4,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { Haben } from '../dist/nodes/Haben/Haben.node.js';
+import { apiPath, requests } from './node-requests.mjs';
 
 const api = JSON.parse(readFileSync(new URL('./fixtures/openapi.json', import.meta.url), 'utf8'));
-
-/** '=/kontakte/{{encodeURIComponent($parameter.contactId)}}' → '/kontakte/{id}' */
-const apiPath = (url) => url.replace(/^=/, '').replace(/\{\{.*?\}\}/g, '{id}');
 
 function operation(method, url) {
 	const op = api.paths[apiPath(url)]?.[method.toLowerCase()];
@@ -21,36 +18,6 @@ function bodyFields(op) {
 	let schema = op.requestBody?.content?.['application/json']?.schema ?? {};
 	if (schema.$ref) schema = api.components.schemas[schema.$ref.split('/').pop()];
 	return new Set(Object.keys(schema.properties ?? {}));
-}
-
-/** Requests of the action node with the query and body fields sent to each */
-function requests() {
-	const { properties } = new Haben().description;
-	const found = [];
-	for (const op of properties.filter((p) => p.name === 'operation')) {
-		const resource = op.displayOptions.show.resource[0];
-		for (const option of op.options) {
-			const fields = [];
-			const collect = (props, show) => {
-				for (const p of props) {
-					const s = p.displayOptions?.show ?? show;
-					const applies =
-						(!s?.resource || s.resource.includes(resource)) &&
-						(!s?.operation || s.operation.includes(option.value));
-					if (!applies) continue;
-					if (p.routing?.send?.property) fields.push(p.routing.send);
-					if (p.options)
-						collect(
-							p.options.flatMap((o) => o.values ?? [o]),
-							s,
-						);
-				}
-			};
-			collect(properties, undefined);
-			found.push({ resource, name: option.value, request: option.routing.request, fields });
-		}
-	}
-	return found;
 }
 
 test('every operation of the action node exists in the API with its fields', () => {

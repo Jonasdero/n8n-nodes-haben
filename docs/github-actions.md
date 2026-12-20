@@ -58,6 +58,11 @@ An agent can prepare the pull request of step 1 when the maintainer asks for it.
    ```
 
 4. Watch the run under **Actions → Publish**. When it is green, the version is on npm.
+5. Make a GitHub release for the tag, as Haben does: the section of `CHANGELOG.md` on top, the list of merged pull requests below it. Write the section into a file outside the repository first:
+
+   ```sh
+   gh release create 0.2.0 --verify-tag --title 0.2.0 --notes-file <file-with-the-changelog-section> --generate-notes
+   ```
 
 Use versions without a `v` prefix, such as `1.2.3` or `2.0.0-rc.1`. The workflow starts for each tag that matches `*.*.*`, also for `v1.2.3`, but the check step stops it, because the tag is not the same as `version`.
 
