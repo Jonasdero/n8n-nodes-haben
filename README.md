@@ -1,16 +1,38 @@
 # n8n-nodes-haben
 
-This is an n8n community node. It lets you use [Haben](https://haben.app/) in your n8n workflows.
+This is the n8n community node for [Haben](https://haben.app/). It adds two nodes to [n8n](https://n8n.io/): the **Haben** node reads and writes Haben data in a workflow, and the **Haben Trigger** node starts a workflow when something happens in Haben, for example when an invoice is paid. You can create and update contacts, create invoice drafts, and read invoices, quotes, receipts, articles, time entries and other documents.
 
-Haben is self-hosted bookkeeping for freelancers and small companies in Germany: invoices with ZUGFeRD and XRechnung, receipts, bank reconciliation and VAT returns.
+Haben is self-hosted bookkeeping for freelancers and small companies in Germany: invoices with ZUGFeRD and XRechnung, receipts, bank reconciliation and VAT returns. n8n is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
 
-[n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
-
-[Installation](#installation) · [Operations](#operations) · [Credentials](#credentials) · [Limits](#limits) · [Compatibility](#compatibility) · [Usage](#usage) · [Development](#development) · [Resources](#resources) · [Version history](#version-history)
+[Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) · [Examples](#examples) · [Limits](#limits) · [Troubleshooting](#troubleshooting) · [Compatibility](#compatibility) · [Usage](#usage) · [Development](#development) · [Resources](#resources) · [Version history](#version-history)
 
 ## Installation
 
-Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) in the n8n community nodes documentation. The package name is `n8n-nodes-haben`.
+The npm package is `n8n-nodes-haben`.
+
+In a self-hosted n8n, install it in the editor:
+
+1. Open **Settings → Community Nodes**.
+2. Select **Install**.
+3. Enter `n8n-nodes-haben`.
+4. Select the checkbox that accepts the risk of community nodes, then select **Install**.
+
+The **Haben** and **Haben Trigger** nodes then show in the nodes panel. To install from a shell instead, run `npm install n8n-nodes-haben` in the `~/.n8n/nodes` folder of your n8n and restart n8n. The [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) of n8n has the details, also for n8n Cloud, which installs only verified community nodes.
+
+n8n must reach your Haben instance over the network. The trigger also needs Haben to reach n8n.
+
+## Credentials
+
+1. In Haben, open **Einstellungen → KI-Assistenten und API** and switch on the access.
+2. Create an API token. Give it only the rights from the [tables below](#operations) that your workflow uses. Use one token for n8n, not one shared with other tools.
+3. In n8n, open **Credentials → Create credential**, search for **Haben API** and fill in:
+   - **Haben URL**: the address of your Haben instance, for example `https://haben.example.com`. Without `/api/v1`.
+   - **API Token**: the token from step 2.
+4. Save. n8n runs the credential test. In the **Haben** or **Haben Trigger** node, select this credential.
+
+The credential test reads one contact. A token without `kontakte:lesen` fails the test. It still works for the operations its rights allow.
+
+If n8n and Haben run in the same Docker network, use the internal address, for example `http://haben-app:3000`. Haben accepts webhook addresses in a private network. Over the internet, use HTTPS.
 
 ## Operations
 
@@ -30,9 +52,11 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 | Recurring Invoice  | Get, Get Many (filter by status, contact)                         | `rechnungen:lesen`             |
 | Time Entry         | Get, Get Many (filter by status, contact, work day)               | `leistungen:lesen`             |
 
-The node creates invoice drafts only. You check and finalize them in Haben. No operation books, cancels or sends data to the tax office.
+The node creates invoice drafts only. You check and finalize them in Haben. No operation books, cancels or sends data to the tax office. The node can also run as a tool of the n8n AI Agent node.
 
 For an endpoint of the [REST API](https://haben.app/api.html) without an operation here, use the **HTTP Request** node with the **Haben API** credential. Give the path with `/api/v1`, for example `POST https://haben.example.com/api/v1/lieferscheine` for a delivery note draft.
+
+[docs/usage.md](docs/usage.md) lists every field of each operation with its name, type and default.
 
 **Haben Trigger**
 
@@ -47,25 +71,34 @@ Starts the workflow when something happens in Haben. The trigger loads the list 
 
 The trigger also needs `webhooks:verwalten`. When you publish the workflow, the trigger creates a webhook in Haben. When you unpublish it, the trigger deletes the webhook. In Haben, the webhook shows with the name of the token under **Einstellungen → KI-Assistenten und API → Webhooks**.
 
-## Credentials
+## Examples
 
-1. In Haben, open **Einstellungen → KI-Assistenten und API** and switch on the access.
-2. Create an API token. Give it only the rights from the tables above that your workflow uses. Use one token for n8n, not one shared with other tools.
-3. In n8n, create a **Haben API** credential:
-   - **Haben URL**: the address of your Haben instance, for example `https://haben.example.com`. Without `/api/v1`.
-   - **API Token**: the token from step 2.
+**Create an invoice draft for each shop order.** A **Webhook** node receives the order. **Haben → Contact → Get Many** with the filter **Search** set to the customer's email finds the contact. An **If** node checks whether the search found one. If not, **Contact → Create** adds the contact. **Invoice → Create Draft** then takes the `id` of the contact as **Contact ID**, adds one line item for each order line, and sets **External Source** to `shop` and **External ID** to the order number. When the shop sends the order twice, Haben returns the first draft and creates no second one. You check and finalize the draft in Haben.
 
-The credential test reads one contact. A token without `kontakte:lesen` fails the test. It still works for the operations its rights allow.
+**Tell the team when an invoice is paid.** **Haben Trigger** with the event **Invoice Paid in Full** starts the workflow. A **Slack** or **Send Email** node reads `{{ $json.object.number }}` for the invoice number and `{{ $json.object.customer }}` for the customer. Add a filter on `{{ $json.eventId }}` with **Remove Duplicates**, because Haben can deliver an event twice.
 
-If n8n and Haben run in the same Docker network, use the internal address, for example `http://haben-app:3000`. Haben accepts webhook addresses in a private network. Over the internet, use HTTPS.
+**List open time entries every Monday.** **Schedule Trigger** runs weekly. **Haben → Time Entry → Get Many** with **Return All** on and the filter **Status** set to **Open** returns the entries that are not invoiced. Each entry has `contactId`, `workedOn`, `minutes` and `description`. A **Summarize** node adds up `minutes` for each `contactId`, and a **Code** node turns the total into thousandths of an hour for the quantity of an **Invoice → Create Draft** line (90 minutes are `1500`).
 
 ## Limits
 
 Haben accepts 120 requests per minute per token. The node sends one request per item. **Return All** sends one request per 500 entries, so 10,000 invoices cost 21 requests (the last page is empty). The trigger sends one request per event when it loads the object. These requests count against the same limit. For larger runs, use the **Loop Over Items** node with a **Wait** node. Contacts have no external reference: a run that fails midway and runs again can create a contact twice. Search for the contact first.
 
+## Troubleshooting
+
+| Symptom                                   | Cause and fix                                                                                                                       |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| The credential test fails with `401`      | The token is wrong, expired or revoked. Create a new token in Haben and put it into the credential.                                 |
+| An operation fails with `403`             | The token lacks a right. The message names it. Add it to the token in Haben.                                                        |
+| `The ID must be a UUID`                   | The ID field is empty or holds a value that is not a Haben ID. Use the `id` from the output of a Create or Get Many operation.      |
+| `Line 1: quantity must be a whole number` | Create Draft takes quantities in thousandths, prices in cents and tax rates in basis points, as whole numbers. See [Units](#units). |
+| `429`                                     | The token sent more than 120 requests per minute. Use **Loop Over Items** with a **Wait** node.                                     |
+| The trigger does not start the workflow   | See [When events do not arrive](#when-events-do-not-arrive).                                                                        |
+
+[docs/usage.md](docs/usage.md#errors) has the same list with more messages.
+
 ## Compatibility
 
-Tested with n8n 2.50 and Haben with REST API version 1. The trigger needs the first Haben release with [webhooks](https://haben.app/webhooks.html) or a later one. With an older version, publishing the workflow fails with a message that says so.
+Tested with n8n 2.50 and Haben with REST API version 1. The package is built against `n8n-workflow` 2.50.10 and uses n8n nodes API version 1. The trigger needs the first Haben release with [webhooks](https://haben.app/webhooks.html) or a later one. With an older version, publishing the workflow fails with a message that says so.
 
 Within REST API version 1, Haben only adds events and fields. New fields show in the output without a node update.
 
@@ -112,8 +145,15 @@ The trigger checks the signature of each event ([Standard Webhooks](https://www.
 
 ## Resources
 
+- [Full documentation](https://roser-systeme.de/docs/n8n-nodes-haben)
+- [Operation and field reference](docs/usage.md)
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
 - [Haben REST API](https://haben.app/api.html) and [webhooks](https://haben.app/webhooks.html)
+- [Report an issue](https://github.com/Jonasdero/n8n-nodes-haben/issues)
+
+## Author and license
+
+Written by Jonas Roser, [roser-systeme.de](https://roser-systeme.de). Released under the [MIT license](LICENSE).
 
 ## Version history
 
