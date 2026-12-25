@@ -1,5 +1,5 @@
 // Lists what a Haben API description has and the nodes do not use yet. Runs against the build:
-// npm run build && npm run api:coverage -- <file, or https://<haben>/api/v1/openapi.json>
+// pnpm run build && pnpm run api:coverage -- <file, or https://<haben>/api/v1/openapi.json>
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { HabenTrigger } from '../dist/nodes/HabenTrigger/HabenTrigger.node.js';
@@ -37,7 +37,7 @@ export async function coverage(api) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const source = process.argv[2];
 	if (!source) {
-		console.error('Usage: npm run api:coverage -- <file or URL of /api/v1/openapi.json>');
+		console.error('Usage: pnpm run api:coverage -- <file or URL of /api/v1/openapi.json>');
 		process.exit(2);
 	}
 	let api;

@@ -15,6 +15,6 @@ Change the file only when the oldest supported Haben version changes.
 1. Get `/api/v1/openapi.json` from a Haben test instance of that version. Take only this file from the instance. Nothing else from an instance goes into the repository.
 2. Replace `openapi.json` with it.
 3. Change the supported Haben version in the README, section "Compatibility".
-4. Run `npm run build && npm test`.
+4. Run `pnpm run build && pnpm test`.
 
 Do not add data from real bookkeeping to a fixture.
