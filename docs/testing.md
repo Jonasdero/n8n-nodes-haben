@@ -9,13 +9,13 @@ This page tells which tests exist, what they prove, and how to run them.
 | Unit     | `test/generic-functions.test.mjs` | the build                                | the webhook signature with the test vector of [Standard Webhooks](https://www.standardwebhooks.com/), the API address, the invoice lines, the ID checks |
 | Unit     | `test/trigger.test.mjs`           | the build                                | how the trigger creates, replaces and deletes its webhook in Haben, and what `webhook()` emits                                                          |
 | Contract | `test/contract.test.mjs`          | the build                                | each operation, field and trigger request exists in the API description of Haben                                                                        |
-| Unit     | `test/api-coverage.test.mjs`      | the build                                | `npm run api:coverage` finds operations and events that the nodes do not use                                                                            |
+| Unit     | `test/api-coverage.test.mjs`      | the build                                | `pnpm run api:coverage` finds operations and events that the nodes do not use                                                                           |
 | Manual   | none                              | n8n, a Haben test instance with webhooks | the editor shows and runs the nodes, and the webhook works end to end                                                                                   |
 
 The tests import the nodes from `dist/`. Build first:
 
 ```sh
-npm run build && npm test
+pnpm run build && pnpm test
 ```
 
 What the tests do not prove:
@@ -42,7 +42,7 @@ Haben releases about once a week. Within REST API version 1 it only adds endpoin
 3. List what the nodes do not use yet:
 
    ```sh
-   npm run build && npm run api:coverage -- <file or URL of /api/v1/openapi.json>
+   pnpm run build && pnpm run api:coverage -- <file or URL of /api/v1/openapi.json>
    ```
 
    The list shows each operation without a node operation and each event that the trigger offers without a name. Such an event works already; it shows its value instead of a name. The list does not show new fields of operations that the node uses already; the release notes of Haben name them.
@@ -54,7 +54,7 @@ Haben releases about once a week. Within REST API version 1 it only adds endpoin
 Check a change in a real n8n when it changes what the editor shows, how a user runs a node, or the webhook. Use a Haben test instance with invented data and a token for it only.
 
 ```sh
-npm run dev
+pnpm run dev
 ```
 
 This starts n8n on `http://localhost:5678` with the nodes. It needs Docker or Podman. Haben must reach the webhook address of this n8n. Then:

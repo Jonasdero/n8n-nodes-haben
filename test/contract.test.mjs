@@ -1,4 +1,4 @@
-// Runs against the build: npm run build && npm test
+// Runs against the build: pnpm run build && pnpm test
 // test/fixtures/openapi.json is /api/v1/openapi.json of the oldest Haben version the node supports.
 // A request, query parameter or body field that is not in it fails here, not at the user.
 import assert from 'node:assert/strict';
