@@ -103,7 +103,7 @@ Haben accepts 120 requests per minute per token. The node sends one request per 
 
 ## Compatibility
 
-Tested with n8n 2.50 and 3.7 and Haben with REST API version 1. The package is built against `n8n-workflow` 2.50.14 and uses n8n nodes API version 1. The trigger needs the first Haben release with [webhooks](https://haben.app/webhooks.html) or a later one. With an older version, publishing the workflow fails with a message that says so.
+Tested with n8n 2.50 and 3.7 and with Haben 0.19.1. The **Haben** node needs Haben 0.18.0 or later: older versions have no delivery notes, order confirmations or PDF download in the REST API and answer with `404`. The package is built against `n8n-workflow` 2.50.14 and uses n8n nodes API version 1. The trigger needs [webhooks](https://haben.app/webhooks.html), so Haben 0.19.0 or later. With an older version, publishing the workflow fails with a message that says so.
 
 Within REST API version 1, Haben only adds events and fields. New fields show in the output without a node update.
 
