@@ -78,7 +78,7 @@ The trigger also needs `webhooks:verwalten`. When you publish the workflow, the 
 
 **Tell the team when an invoice is paid.** **Haben Trigger** with the event **Invoice Paid in Full** starts the workflow. A **Slack** or **Send Email** node reads `{{ $json.object.number }}` for the invoice number and `{{ $json.object.customer }}` for the customer. Add a filter on `{{ $json.eventId }}` with **Remove Duplicates**, because Haben can deliver an event twice.
 
-**Send receipts from a mailbox to Haben.** An **Email Trigger (IMAP)** node with **Download Attachments** on starts the workflow for each email. **Haben → Receipt → Upload** with **Input Binary Field** set to `attachment_0` uploads the first attachment. In Haben, the receipt shows as **Zu prüfen**. For emails with several attachments, see [Upload](docs/usage.md#upload).
+**Send receipts from a mailbox to Haben.** An **Email Trigger (IMAP)** node with **Download Attachments** on starts the workflow for each email. **Haben → Receipt → Upload** with **Input Binary Field** set to `attachment_0` uploads the first attachment. In Haben, the receipt shows as **Zu prüfen**. The first attachment can also be an image from the email signature. To upload each attachment and leave out such images, see [Upload](docs/usage.md#upload).
 
 **Email an invoice from your own address.** **Haben Trigger** with the event **Invoice Finalized** starts the workflow. **Haben → Invoice → Download PDF** with `{{ $json.data.id }}` as **Invoice ID** loads the PDF into the field `data`. A **Send Email** node attaches the field `data`.
 
@@ -103,7 +103,7 @@ Haben accepts 120 requests per minute per token. The node sends one request per 
 
 ## Compatibility
 
-Tested with n8n 2.50 and Haben with REST API version 1. The package is built against `n8n-workflow` 2.50.10 and uses n8n nodes API version 1. The trigger needs the first Haben release with [webhooks](https://haben.app/webhooks.html) or a later one. With an older version, publishing the workflow fails with a message that says so.
+Tested with n8n 2.50 and 3.7 and Haben with REST API version 1. The package is built against `n8n-workflow` 2.50.14 and uses n8n nodes API version 1. The trigger needs the first Haben release with [webhooks](https://haben.app/webhooks.html) or a later one. With an older version, publishing the workflow fails with a message that says so.
 
 Within REST API version 1, Haben only adds events and fields. New fields show in the output without a node update.
 
@@ -135,7 +135,7 @@ The trigger checks the signature of each event ([Standard Webhooks](https://www.
 
 ### When events do not arrive
 
-- In n8n 2.50, a failed activation shows only as a mark on **Publish**. Hover over it: n8n names the trigger that failed, but not the reason. Check the causes below.
+- When the activation fails, n8n 3.7 shows a message with the reason and a mark on **Publish**. n8n 2.50 shows only the mark. Hover over it: n8n names the trigger that failed, but not the reason. Check the causes below.
 - A token without the right for an event: Haben answers `403` and names the missing right.
 - Haben rejects a webhook address with `422` when it points to a link-local or unspecified address, such as `169.254.169.254` or `0.0.0.0`, also behind a host name. Addresses in a private network and on the same computer are allowed. Set `N8N_WEBHOOK_URL` of n8n (`WEBHOOK_URL` in older versions) to an address that Haben can reach, then publish the workflow again. Haben also answers `422` when the token already has 50 webhooks: delete a webhook that is not used in Haben.
 - When you change the events or the address of n8n, publish the workflow again. The trigger then replaces the webhook in Haben. Events that Haben had not delivered yet to the old webhook are lost.
