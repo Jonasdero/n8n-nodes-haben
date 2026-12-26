@@ -25,6 +25,7 @@ export const otherResources: INodeProperties[] = [
 		value: 'deliveryNote',
 		label: 'Delivery Note',
 		path: 'lieferscheine',
+		pdf: true,
 		filters: [
 			choice('Status', 'status', [
 				['Final', 'final'],
@@ -38,6 +39,7 @@ export const otherResources: INodeProperties[] = [
 		value: 'orderConfirmation',
 		label: 'Order Confirmation',
 		path: 'auftragsbestaetigungen',
+		pdf: true,
 		filters: externalFilters(),
 	}),
 	...resource({

@@ -1,11 +1,14 @@
 import type {
 	IExecuteSingleFunctions,
 	IHttpRequestOptions,
+	IN8nHttpFullResponse,
+	INodeExecutionData,
 	INodeProperties,
 	INodePropertyOptions,
 	INodePropertyRouting,
+	JsonObject,
 } from 'n8n-workflow';
-import { NodeOperationError } from 'n8n-workflow';
+import { jsonParse, NodeApiError, NodeOperationError } from 'n8n-workflow';
 
 /** Haben returns at most 500 entries per page */
 const PAGE_SIZE = 500;
@@ -19,7 +22,7 @@ export function idField(resource: string, name: string, displayName: string): IN
 		required: true,
 		default: '',
 		description: `UUID of the ${displayName.replace(/ ID$/, '').toLowerCase()} in Haben`,
-		displayOptions: { show: { resource: [resource], operation: ['get', 'update'] } },
+		displayOptions: { show: { resource: [resource], operation: ['get', 'update', 'downloadPdf'] } },
 	};
 }
 
@@ -48,6 +51,52 @@ export function idRouting(
 	return {
 		request: { method, url: `=/${path}/{{encodeURIComponent($parameter.${idName})}}` },
 		send: { preSend: [checkId(idName)] },
+	};
+}
+
+/** Puts the PDF into the output field; the rest of the input item stays, for example the address for an email */
+async function pdfToBinary(
+	this: IExecuteSingleFunctions,
+	_items: INodeExecutionData[],
+	response: IN8nHttpFullResponse,
+): Promise<INodeExecutionData[]> {
+	const body = response.body as Buffer;
+	const isPdf = String(response.headers['content-type']).startsWith('application/pdf');
+	if (response.statusCode !== 200 || !isPdf) {
+		const answer = jsonParse<{ error?: { message?: string } }>(body.toString(), {
+			fallbackValue: {},
+		});
+		throw new NodeApiError(this.getNode(), answer as JsonObject, {
+			httpCode: String(response.statusCode),
+			description:
+				answer.error?.message ??
+				'Haben did not return a PDF. Check the Haben URL in the credential.',
+		});
+	}
+	const disposition = String(response.headers['content-disposition']);
+	const name = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+	const input = this.getInputData() as INodeExecutionData;
+	const pdf = await this.helpers.prepareBinaryData(
+		body,
+		name ? decodeURIComponent(name) : 'document.pdf',
+		'application/pdf',
+	);
+	const field = this.getNodeParameter('binaryPropertyName') as string;
+	return [{ json: input.json, binary: { ...input.binary, [field]: pdf } }];
+}
+
+/** Request for the PDF of one document */
+function pdfRouting(path: string, idName: string): INodePropertyRouting {
+	return {
+		request: {
+			method: 'GET',
+			url: `=/${path}/{{encodeURIComponent($parameter.${idName})}}/pdf`,
+			encoding: 'arraybuffer',
+			// n8n cannot read the message of Haben out of a binary answer; pdfToBinary does
+			ignoreHttpStatusErrors: true,
+		},
+		send: { preSend: [checkId(idName)] },
+		output: { postReceive: [pdfToBinary] },
 	};
 }
 
@@ -145,13 +194,14 @@ export const externalFilters = (): INodeProperties[] => [
 ];
 
 /**
- * One resource of the REST API: Get and Get Many on `/<path>` and `/<path>/{id}`, plus the operations a resource
- * adds (for example Create). The ID parameter is `<value>Id`; Update uses it too.
+ * One resource of the REST API: Get and Get Many on `/<path>` and `/<path>/{id}`, Download PDF on `/<path>/{id}/pdf`
+ * with `pdf`, plus the operations a resource adds (for example Create). The ID parameter is `<value>Id`; Update uses it too.
  */
 export function resource(spec: {
 	value: string;
 	label: string;
 	path: string;
+	pdf?: boolean;
 	operations?: INodePropertyOptions[];
 	filters?: INodeProperties[];
 }): INodeProperties[] {
@@ -161,6 +211,16 @@ export function resource(spec: {
 	const article = /^[AEIOU]/.test(label) ? 'an' : 'a';
 	const operations: INodePropertyOptions[] = [
 		...(spec.operations ?? []),
+		...(spec.pdf
+			? [
+					{
+						name: 'Download PDF',
+						value: 'downloadPdf',
+						action: `Download the PDF of ${article} ${label.toLowerCase()}`,
+						routing: pdfRouting(path, idName),
+					},
+				]
+			: []),
 		{
 			name: 'Get',
 			value: 'get',
@@ -185,6 +245,19 @@ export function resource(spec: {
 			default: 'getAll',
 		},
 		idField(value, idName, `${label} ID`),
+		...(spec.pdf
+			? [
+					{
+						displayName: 'Put Output File in Field',
+						name: 'binaryPropertyName',
+						type: 'string',
+						required: true,
+						default: 'data',
+						hint: 'The name of the output binary field to put the file in',
+						displayOptions: { show: { ...show, operation: ['downloadPdf'] } },
+					} as INodeProperties,
+				]
+			: []),
 		...getManyFields(value),
 		...(spec.filters?.length
 			? [

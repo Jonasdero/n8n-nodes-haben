@@ -5,6 +5,7 @@ export const quoteDescription: INodeProperties[] = resource({
 	value: 'quote',
 	label: 'Quote',
 	path: 'angebote',
+	pdf: true,
 	filters: [
 		choice('Status', 'status', [
 			['Final', 'final'],

@@ -52,6 +52,7 @@ export const invoiceDescription: INodeProperties[] = [
 		value: 'invoice',
 		label: 'Invoice',
 		path: 'rechnungen',
+		pdf: true,
 		operations: [
 			{
 				name: 'Create Draft',
