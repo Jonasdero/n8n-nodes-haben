@@ -15,7 +15,8 @@ function operation(method, url) {
 }
 
 function bodyFields(op) {
-	let schema = op.requestBody?.content?.['application/json']?.schema ?? {};
+	const content = op.requestBody?.content ?? {};
+	let schema = (content['application/json'] ?? content['multipart/form-data'])?.schema ?? {};
 	if (schema.$ref) schema = api.components.schemas[schema.$ref.split('/').pop()];
 	return new Set(Object.keys(schema.properties ?? {}));
 }
@@ -43,6 +44,10 @@ test('the line fields of Create Draft exist in the API', () => {
 	for (const field of ['description', 'quantity', 'unit', 'unitPrice', 'taxRate', 'detail']) {
 		assert.ok(field in schema.properties, `line field ${field} is not in the API`);
 	}
+});
+
+test('the file field of Upload exists in the API', () => {
+	assert.ok(bodyFields(operation('POST', '/belege')).has('datei'));
 });
 
 test('the trigger finds its requests and the event list', () => {

@@ -1,6 +1,6 @@
 # n8n-nodes-haben
 
-This is the n8n community node for [Haben](https://haben.app/). It adds two nodes to [n8n](https://n8n.io/): the **Haben** node reads and writes Haben data in a workflow, and the **Haben Trigger** node starts a workflow when something happens in Haben, for example when an invoice is paid. You can create and update contacts, create invoice drafts, and read invoices, quotes, receipts, articles, time entries and other documents.
+This is the n8n community node for [Haben](https://haben.app/). It adds two nodes to [n8n](https://n8n.io/): the **Haben** node reads and writes Haben data in a workflow, and the **Haben Trigger** node starts a workflow when something happens in Haben, for example when an invoice is paid. You can create and update contacts, create invoice drafts, upload receipts, download documents as PDF, and read invoices, quotes, receipts, articles, time entries and other documents.
 
 Haben is self-hosted bookkeeping for freelancers and small companies in Germany: invoices with ZUGFeRD and XRechnung, receipts, bank reconciliation and VAT returns. n8n is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
 
@@ -38,21 +38,22 @@ If n8n and Haben run in the same Docker network, use the internal address, for e
 
 **Haben** (action node)
 
-| Resource           | Operation                                                         | Right of the API token         |
-| ------------------ | ----------------------------------------------------------------- | ------------------------------ |
-| Article            | Get, Get Many (search by text, archived)                          | `artikel:lesen`                |
-| Contact            | Create, Update                                                    | `kontakte:schreiben`           |
-| Contact            | Get, Get Many (search by text, archived)                          | `kontakte:lesen`               |
-| Delivery Note      | Get, Get Many (filter by status, order confirmation, external ID) | `lieferscheine:lesen`          |
-| Invoice            | Create Draft                                                      | `rechnungen:entwuerfe`         |
-| Invoice            | Get, Get Many (filter by status, contact, external source and ID) | `rechnungen:lesen`             |
-| Order Confirmation | Get, Get Many (filter by external source and ID)                  | `auftragsbestaetigungen:lesen` |
-| Quote              | Get, Get Many (filter by status, contact, number)                 | `angebote:lesen`               |
-| Receipt            | Get, Get Many (filter by status, external source and ID)          | `belege:lesen`                 |
-| Recurring Invoice  | Get, Get Many (filter by status, contact)                         | `rechnungen:lesen`             |
-| Time Entry         | Get, Get Many (filter by status, contact, work day)               | `leistungen:lesen`             |
+| Resource           | Operation                                                                       | Right of the API token         |
+| ------------------ | ------------------------------------------------------------------------------- | ------------------------------ |
+| Article            | Get, Get Many (search by text, archived)                                        | `artikel:lesen`                |
+| Contact            | Create, Update                                                                  | `kontakte:schreiben`           |
+| Contact            | Get, Get Many (search by text, archived)                                        | `kontakte:lesen`               |
+| Delivery Note      | Get, Get Many (filter by status, order confirmation, external ID), Download PDF | `lieferscheine:lesen`          |
+| Invoice            | Create Draft                                                                    | `rechnungen:entwuerfe`         |
+| Invoice            | Get, Get Many (filter by status, contact, external source and ID), Download PDF | `rechnungen:lesen`             |
+| Order Confirmation | Get, Get Many (filter by external source and ID), Download PDF                  | `auftragsbestaetigungen:lesen` |
+| Quote              | Get, Get Many (filter by status, contact, number), Download PDF                 | `angebote:lesen`               |
+| Receipt            | Upload                                                                          | `belege:anlegen`               |
+| Receipt            | Get, Get Many (filter by status, external source and ID)                        | `belege:lesen`                 |
+| Recurring Invoice  | Get, Get Many (filter by status, contact)                                       | `rechnungen:lesen`             |
+| Time Entry         | Get, Get Many (filter by status, contact, work day)                             | `leistungen:lesen`             |
 
-The node creates invoice drafts only. You check and finalize them in Haben. No operation books, cancels or sends data to the tax office. The node can also run as a tool of the n8n AI Agent node.
+The node creates invoice drafts only. You check and finalize them in Haben. An uploaded receipt waits in Haben until you review and book it. No operation books, cancels or sends data to the tax office. The node can also run as a tool of the n8n AI Agent node.
 
 For an endpoint of the [REST API](https://haben.app/api.html) without an operation here, use the **HTTP Request** node with the **Haben API** credential. Give the path with `/api/v1`, for example `POST https://haben.example.com/api/v1/lieferscheine` for a delivery note draft.
 
@@ -76,6 +77,10 @@ The trigger also needs `webhooks:verwalten`. When you publish the workflow, the 
 **Create an invoice draft for each shop order.** A **Webhook** node receives the order. **Haben → Contact → Get Many** with the filter **Search** set to the customer's email finds the contact. An **If** node checks whether the search found one. If not, **Contact → Create** adds the contact. **Invoice → Create Draft** then takes the `id` of the contact as **Contact ID**, adds one line item for each order line, and sets **External Source** to `shop` and **External ID** to the order number. When the shop sends the order twice, Haben returns the first draft and creates no second one. You check and finalize the draft in Haben.
 
 **Tell the team when an invoice is paid.** **Haben Trigger** with the event **Invoice Paid in Full** starts the workflow. A **Slack** or **Send Email** node reads `{{ $json.object.number }}` for the invoice number and `{{ $json.object.customer }}` for the customer. Add a filter on `{{ $json.eventId }}` with **Remove Duplicates**, because Haben can deliver an event twice.
+
+**Send receipts from a mailbox to Haben.** An **Email Trigger (IMAP)** node with **Download Attachments** on starts the workflow for each email. **Haben → Receipt → Upload** with **Input Binary Field** set to `attachment_0` uploads the first attachment. In Haben, the receipt shows as **Zu prüfen**. For emails with several attachments, see [Upload](docs/usage.md#upload).
+
+**Email an invoice from your own address.** **Haben Trigger** with the event **Invoice Finalized** starts the workflow. **Haben → Invoice → Download PDF** with `{{ $json.data.id }}` as **Invoice ID** loads the PDF into the field `data`. A **Send Email** node attaches the field `data`.
 
 **List open time entries every Monday.** **Schedule Trigger** runs weekly. **Haben → Time Entry → Get Many** with **Return All** on and the filter **Status** set to **Open** returns the entries that are not invoiced. Each entry has `contactId`, `workedOn`, `minutes` and `description`. A **Summarize** node adds up `minutes` for each `contactId`, and a **Code** node turns the total into thousandths of an hour for the quantity of an **Invoice → Create Draft** line (90 minutes are `1500`).
 

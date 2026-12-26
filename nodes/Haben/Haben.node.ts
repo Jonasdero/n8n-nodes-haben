@@ -13,7 +13,8 @@ export class Haben implements INodeType {
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Create and update contacts, create invoice drafts, and read the data of Haben',
+		description:
+			'Create and update contacts, create invoice drafts, upload receipts, download PDFs, and read the data of Haben',
 		defaults: { name: 'Haben' },
 		usableAsTool: true,
 		inputs: [NodeConnectionTypes.Main],
