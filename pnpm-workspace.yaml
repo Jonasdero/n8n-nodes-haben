@@ -9,8 +9,6 @@ overrides:
   axios@1: 1.22.0
   css-what@7: 8.1.0
   domutils@3: 4.1.0
-  glob@11: 14.0.9
-  minimatch@10: 11.0.13
-  qs@6: 6.16.1
-  semver@7: 7.8.6
+  glob@11: 15.0.14
+  minimatch@10: 11.0.27
   uuid@10: 11.1.1
